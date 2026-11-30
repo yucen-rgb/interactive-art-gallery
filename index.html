@@ -1,0 +1,367 @@
+
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>互動共同創作｜作品畫廊</title>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+
+  <style>
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: Arial, "Noto Sans TC", sans-serif;
+      background: #f5f3ef;
+      color: #292929;
+    }
+
+    header {
+      text-align: center;
+      padding: 55px 20px 35px;
+      background: #252525;
+      color: white;
+    }
+
+    header h1 {
+      margin: 0 0 12px;
+      font-size: 32px;
+    }
+
+    header p {
+      margin: 0;
+      color: #cccccc;
+    }
+
+    main {
+      max-width: 1100px;
+      margin: auto;
+      padding: 35px 20px 70px;
+    }
+
+    .section-title {
+      margin-bottom: 25px;
+      font-size: 23px;
+    }
+
+    .gallery {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+      gap: 24px;
+    }
+
+    .artwork-card {
+      background: white;
+      border-radius: 12px;
+      overflow: hidden;
+      cursor: pointer;
+      box-shadow: 0 3px 12px #00000010;
+      transition: transform .2s;
+    }
+
+    .artwork-card:hover {
+      transform: translateY(-5px);
+    }
+
+    .artwork-card img {
+      width: 100%;
+      aspect-ratio: 1 / 1;
+      object-fit: contain;
+      background: #eeeeee;
+      display: block;
+    }
+
+    .card-info {
+      padding: 16px;
+    }
+
+    .card-info h3 {
+      margin: 0 0 8px;
+    }
+
+    .card-info p {
+      margin: 0;
+      color: #777;
+      font-size: 14px;
+    }
+
+    .detail {
+      display: none;
+      background: white;
+      padding: 28px;
+      border-radius: 14px;
+    }
+
+    .detail img {
+      width: 100%;
+      max-height: 650px;
+      object-fit: contain;
+      background: #eeeeee;
+      border-radius: 8px;
+    }
+
+    .detail-info {
+      margin-top: 25px;
+      line-height: 2;
+    }
+
+    .qr-area {
+      margin-top: 25px;
+      padding: 20px;
+      background: #f5f3ef;
+      border-radius: 10px;
+      text-align: center;
+    }
+
+    #qrcode {
+      display: flex;
+      justify-content: center;
+      margin: 15px auto;
+    }
+
+    #qrcode img, #qrcode canvas {
+      margin: auto;
+    }
+
+    button {
+      padding: 10px 20px;
+      border: 0;
+      border-radius: 6px;
+      background: #292929;
+      color: white;
+      cursor: pointer;
+      font-size: 15px;
+    }
+
+    .back-button {
+      margin-bottom: 20px;
+    }
+
+    .status {
+      text-align: center;
+      padding: 35px;
+      color: #777;
+    }
+
+    footer {
+      text-align: center;
+      padding: 25px;
+      color: #888;
+      font-size: 13px;
+    }
+
+    @media (max-width: 600px) {
+      header h1 { font-size: 25px; }
+      .detail { padding: 15px; }
+    }
+  </style>
+</head>
+
+<body>
+
+<header>
+  <h1>互動共同創作</h1>
+  <p>每一次相遇，都是獨一無二的共同作品</p>
+</header>
+
+<main>
+
+  <section id="gallerySection">
+    <h2 class="section-title">共同創作作品畫廊</h2>
+    <div id="gallery" class="gallery">
+      <div class="status">正在載入作品...</div>
+    </div>
+  </section>
+
+  <section id="detailSection" class="detail">
+    <button class="back-button" onclick="showGallery()">← 返回作品畫廊</button>
+
+    <img id="detailImage" src="" alt="共同創作作品">
+
+    <div class="detail-info">
+      <h2 id="detailTopic"></h2>
+      <p>作品編號：<span id="detailCode"></span></p>
+      <p>創作時間：<span id="detailDate"></span></p>
+    </div>
+
+    <div class="qr-area">
+      <h3>分享這件作品</h3>
+      <p>掃描 QR Code 即可瀏覽這件作品</p>
+      <div id="qrcode"></div>
+      <button onclick="downloadQR()">下載 QR Code</button>
+    </div>
+  </section>
+
+</main>
+
+<footer>
+  互動共同創作｜作品公開展示平台
+</footer>
+
+<script>
+  // Supabase 專案設定
+  const SUPABASE_URL =
+    "https://jqjzmnmyxrqsbdadsvby.supabase.co";
+
+  // 請替換成自己的 Publishable Key
+  const SUPABASE_KEY =
+    "sb_publishable_1rwoPLIOHVKBS0jRp9notg_i34ztlhm";
+
+  const gallery = document.getElementById("gallery");
+  const gallerySection = document.getElementById("gallerySection");
+  const detailSection = document.getElementById("detailSection");
+
+  let currentArtwork = null;
+
+  // HTML 安全處理
+  function escapeHTML(value) {
+    return String(value ?? "").replace(/[&<>"']/g, char => ({
+      "&": "&amp;",
+      "<": "&lt;",
+      ">": "&gt;",
+      '"': "&quot;",
+      "'": "&#39;"
+    })[char]);
+  }
+
+  // 讀取 Supabase 作品資料
+  async function loadArtworks() {
+    try {
+      const response = await fetch(
+        SUPABASE_URL +
+        "/rest/v1/artworks?select=id,topic,image_url,artwork_code,created_at&order=created_at.desc",
+        {
+          headers: {
+            "apikey": SUPABASE_KEY
+          }
+        }
+      );
+
+      if (!response.ok) {
+        throw new Error("讀取作品失敗：" + response.status);
+      }
+
+      const artworks = await response.json();
+
+      const artworkId = new URLSearchParams(
+        window.location.search
+      ).get("id");
+
+      if (artworkId) {
+        const artwork = artworks.find(
+          item => String(item.id) === artworkId
+        );
+
+        if (!artwork) {
+          gallery.innerHTML =
+            '<div class="status">找不到這件作品。</div>';
+          return;
+        }
+
+        showArtwork(artwork);
+      } else {
+        renderGallery(artworks);
+      }
+
+    } catch (error) {
+      gallery.innerHTML =
+        '<div class="status">載入失敗，請稍後再試。<br>' +
+        escapeHTML(error.message) + '</div>';
+    }
+  }
+
+  // 顯示作品畫廊
+  function renderGallery(artworks) {
+    if (!artworks.length) {
+      gallery.innerHTML =
+        '<div class="status">目前還沒有公開作品。</div>';
+      return;
+    }
+
+    gallery.innerHTML = artworks.map(artwork => `
+      <article class="artwork-card"
+        onclick="openArtwork(${Number(artwork.id)})">
+
+        <img
+          src="${escapeHTML(artwork.image_url)}"
+          alt="${escapeHTML(artwork.topic)}"
+          loading="lazy">
+
+        <div class="card-info">
+          <h3>${escapeHTML(artwork.topic)}</h3>
+          <p>${escapeHTML(artwork.artwork_code)}</p>
+        </div>
+      </article>
+    `).join("");
+  }
+
+  // 開啟單件作品網址
+  function openArtwork(id) {
+    window.location.href =
+      window.location.pathname + "?id=" + encodeURIComponent(id);
+  }
+
+  // 顯示單件作品
+  function showArtwork(artwork) {
+    currentArtwork = artwork;
+
+    gallerySection.style.display = "none";
+    detailSection.style.display = "block";
+
+    document.getElementById("detailImage").src =
+      artwork.image_url;
+
+    document.getElementById("detailTopic").textContent =
+      artwork.topic;
+
+    document.getElementById("detailCode").textContent =
+      artwork.artwork_code;
+
+    document.getElementById("detailDate").textContent =
+      new Date(artwork.created_at).toLocaleString("zh-TW");
+
+    const qrContainer = document.getElementById("qrcode");
+    qrContainer.innerHTML = "";
+
+    const pageURL = window.location.href;
+
+    new QRCode(qrContainer, {
+      text: pageURL,
+      width: 180,
+      height: 180,
+      correctLevel: QRCode.CorrectLevel.H
+    });
+  }
+
+  // 返回畫廊
+  function showGallery() {
+    window.location.href = window.location.pathname;
+  }
+
+  // 下載 QR Code
+  function downloadQR() {
+    const qrCanvas = document.querySelector("#qrcode canvas");
+    const qrImage = document.querySelector("#qrcode img");
+
+    const link = document.createElement("a");
+    link.download = "artwork-QR-Code.png";
+
+    if (qrCanvas) {
+      link.href = qrCanvas.toDataURL("image/png");
+    } else if (qrImage) {
+      link.href = qrImage.src;
+    } else {
+      return;
+    }
+
+    link.click();
+  }
+
+  // 啟動網站
+  loadArtworks();
+</script>
+
+</body>
+</html>
