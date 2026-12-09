@@ -22,13 +22,47 @@
     }
     
     /* 全站背景 */
+    html,
     body {
+      width: 100%;
+      height: 100%;
       margin: 0;
       padding: 0;
       background: #000;
       color: #fff;
       font-family: "GalleryFont", Arial, sans-serif;
-      overflow-x: hidden;
+      overflow: hidden;
+    }
+
+    /* 固定 1280 × 720 的設計畫布；整個畫布只做等比例縮放 */
+    .gallery-canvas {
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      width: 1280px;
+      height: 720px;
+      overflow: hidden;
+      background: #000;
+      transform: translate(-50%, -50%) scale(var(--canvas-scale, 1));
+      transform-origin: center center;
+    }
+
+    /* 單件作品詳情頁使用一般網頁排版，不受主畫布縮放限制 */
+    body.detail-mode {
+      overflow: auto;
+    }
+
+    body.detail-mode .gallery-canvas {
+      display: none;
+    }
+
+    /* 畫廊主畫面不顯示畫布外的頁尾，詳情頁則保留頁尾 */
+    footer {
+      display: none;
+    }
+
+    body.detail-mode footer {
+      display: block;
     }
     
     /* 上方標題 */
@@ -67,11 +101,13 @@
     
     /* 主展示舞台 */
     .gallery-stage {
-      position: relative;
-      width: 100%;
-      max-width: 1600px;
-      margin: 0 auto;
-      aspect-ratio: 1922 / 1085;
+      position: absolute;
+      inset: 0;
+      width: 1280px;
+      height: 720px;
+      max-width: none;
+      margin: 0;
+      aspect-ratio: auto;
       overflow: hidden;
       background: #000;
     }
@@ -180,33 +216,8 @@
       border-radius: 14px;
     }
     
-    /* 手機版 */
+    /* 詳情頁在小螢幕上的留白；不改變 1280 × 720 主畫布的構圖 */
     @media (max-width: 600px) {
-    
-      .gallery-header {
-        top: 2%;
-        height: 12%;
-      }
-    
-      .gallery-header img {
-        width: 40%;
-      }
-    
-      .carousel-viewport {
-        left: 2%;
-        width: 96%;
-        top: 29%;
-        height: 38%;
-      }
-    
-      .artwork-slide.side .artwork-frame {
-        width: 85%;
-      }
-    
-      .artwork-slide.center .artwork-frame {
-        width: 100%;
-      }
-    
       .detail {
         margin: 12px;
         padding: 15px;
@@ -217,43 +228,38 @@
 
 <body>
 
-<header class="gallery-header">
-  <img
-    src="./assets/標題.png"
-    alt="畫中有話"
-  >
-</header>
-
 <main>
-
-  <section id="gallerySection">
-
-    <div class="gallery-stage">
-
-      <!-- 背景與人物 -->
+  <!-- 作品畫廊：固定 1280 × 720 設計畫布 -->
+  <div id="galleryCanvas" class="gallery-canvas">
+    <header class="gallery-header">
       <img
-        class="stage-background"
-        src="./assets/背景.png"
-        alt=""
+        src="./assets/標題.png"
+        alt="畫中有話"
       >
+    </header>
 
-      <!-- 三個作品展示區 -->
-      <div class="carousel-viewport">
+    <section id="gallerySection">
+      <div class="gallery-stage">
+        <!-- 背景與人物 -->
+        <img
+          class="stage-background"
+          src="./assets/背景.png"
+          alt=""
+        >
 
-        <div id="gallery" class="carousel-track">
-
-          <div class="status">
-            正在載入作品...
+        <!-- 三個作品展示區 -->
+        <div class="carousel-viewport">
+          <div id="gallery" class="carousel-track">
+            <div class="status">
+              正在載入作品...
+            </div>
           </div>
-
         </div>
-
       </div>
+    </section>
+  </div>
 
-    </div>
-
-  </section>
-
+  <!-- 單件作品詳情頁：保留原本功能 -->
   <section id="detailSection" class="detail">
     <button class="back-button" onclick="showGallery()">← 返回作品畫廊</button>
 
@@ -272,7 +278,6 @@
       <button onclick="downloadQR()">下載 QR Code</button>
     </div>
   </section>
-
 </main>
 
 <footer>
@@ -280,6 +285,26 @@
 </footer>
 
 <script>
+  // 依瀏覽器可用空間等比例縮放固定 1280 × 720 畫布
+  const DESIGN_WIDTH = 1280;
+  const DESIGN_HEIGHT = 720;
+
+  function resizeGalleryCanvas() {
+    const canvas = document.getElementById("galleryCanvas");
+    if (!canvas) return;
+
+    const scale = Math.min(
+      window.innerWidth / DESIGN_WIDTH,
+      window.innerHeight / DESIGN_HEIGHT,
+      1
+    );
+
+    canvas.style.setProperty("--canvas-scale", scale);
+  }
+
+  window.addEventListener("resize", resizeGalleryCanvas);
+  resizeGalleryCanvas();
+
   // Supabase 專案設定
   const SUPABASE_URL =
     "https://jqjzmnmyxrqsbdadsvby.supabase.co";
@@ -496,6 +521,9 @@
 
     gallerySection.style.display = "none";
     detailSection.style.display = "block";
+    document.body.classList.add("detail-mode");
+    document.documentElement.style.overflow = "auto";
+    document.body.style.overflow = "auto";
 
     document.getElementById("detailImage").src =
       artwork.image_url;
