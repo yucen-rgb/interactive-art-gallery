@@ -8,171 +8,249 @@
 
   <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 
-  <style>
-    * { box-sizing: border-box; }
-
+  <style>  
+    /* ==============================
+       畫中有話｜主畫面設計
+    ================================ */
+    
+    /* 自訂字型：稍後確認字型檔名後設定 */
+    @font-face {
+      font-family: "GalleryFont";
+      src: url("./assets/MStiffHeiHK-UltraBold.ttf") format("truetype");
+      font-weight: normal;
+      font-style: normal;
+    }
+    
+    /* 全站背景 */
     body {
       margin: 0;
-      font-family: Arial, "Noto Sans TC", sans-serif;
-      background: #f5f3ef;
-      color: #292929;
+      padding: 0;
+      background: #000;
+      color: #fff;
+      font-family: "GalleryFont", Arial, sans-serif;
+      overflow-x: hidden;
     }
-
-    header {
-      text-align: center;
-      padding: 55px 20px 35px;
-      background: #252525;
-      color: white;
-    }
-
-    header h1 {
-      margin: 0 0 12px;
-      font-size: 32px;
-    }
-
-    header p {
-      margin: 0;
-      color: #cccccc;
-    }
-
-    main {
-      max-width: 1100px;
-      margin: auto;
-      padding: 35px 20px 70px;
-    }
-
-    .section-title {
-      margin-bottom: 25px;
-      font-size: 23px;
-    }
-
-    .gallery {
-      display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
-      gap: 24px;
-    }
-
-    .artwork-card {
-      background: white;
-      border-radius: 12px;
-      overflow: hidden;
-      cursor: pointer;
-      box-shadow: 0 3px 12px #00000010;
-      transition: transform .2s;
-    }
-
-    .artwork-card:hover {
-      transform: translateY(-5px);
-    }
-
-    .artwork-card img {
+    
+    /* 上方標題 */
+    .gallery-header {
+      position: absolute;
+      z-index: 10;
+      top: 3%;
+      left: 0;
       width: 100%;
-      aspect-ratio: 1 / 1;
-      object-fit: contain;
-      background: #eeeeee;
-      display: block;
-    }
-
-    .card-info {
-      padding: 16px;
-    }
-
-    .card-info h3 {
-      margin: 0 0 8px;
-    }
-
-    .card-info p {
-      margin: 0;
-      color: #777;
-      font-size: 14px;
-    }
-
-    .detail {
-      display: none;
-      background: white;
-      padding: 28px;
-      border-radius: 14px;
-    }
-
-    .detail img {
-      width: 100%;
-      max-height: 650px;
-      object-fit: contain;
-      background: #eeeeee;
-      border-radius: 8px;
-    }
-
-    .detail-info {
-      margin-top: 25px;
-      line-height: 2;
-    }
-
-    .qr-area {
-      margin-top: 25px;
-      padding: 20px;
-      background: #f5f3ef;
-      border-radius: 10px;
-      text-align: center;
-    }
-
-    #qrcode {
+      height: 13%;
+      padding: 0;
+      background: transparent;
       display: flex;
       justify-content: center;
-      margin: 15px auto;
+      align-items: center;
     }
-
-    #qrcode img, #qrcode canvas {
-      margin: auto;
+    
+    .gallery-header img {
+      width: 28%;
+      height: 100%;
+      object-fit: contain;
     }
-
-    button {
-      padding: 10px 20px;
-      border: 0;
-      border-radius: 6px;
-      background: #292929;
-      color: white;
+    
+    /* 主畫面容器 */
+    main {
+      width: 100%;
+      max-width: none;
+      margin: 0;
+      padding: 0;
+    }
+    
+    /* 隱藏原本卡片畫廊標題 */
+    .section-title {
+      display: none;
+    }
+    
+    /* 主展示舞台 */
+    .gallery-stage {
+      position: relative;
+      width: 100%;
+      max-width: 1600px;
+      margin: 0 auto;
+      aspect-ratio: 1922 / 1085;
+      overflow: hidden;
+      background: #000;
+    }
+    
+    /* 背景人物 */
+    .stage-background {
+      position: absolute;
+      z-index: 0;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      pointer-events: none;
+    }
+    
+    /* 三個畫框的可視區域 */
+    .carousel-viewport {
+      position: absolute;
+      z-index: 2;
+      left: 5%;
+      top: 27%;
+      width: 90%;
+      height: 43%;
+      overflow: hidden;
+    }
+    
+    /* 輪播軌道 */
+    .carousel-track {
+      display: flex;
+      align-items: center;
+      width: 100%;
+      height: 100%;
+      gap: 0;
+      transition: transform 1s ease-in-out;
+    }
+    
+    /* 每個作品位置 */
+    .artwork-slide {
+      position: relative;
+      flex: 0 0 33.333333%;
+      height: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: transparent;
+      border: none;
+      padding: 0;
       cursor: pointer;
-      font-size: 15px;
     }
-
-    .back-button {
-      margin-bottom: 20px;
+    
+    /* 作品圖片 */
+    .artwork-image {
+      position: absolute;
+      width: 76%;
+      height: 76%;
+      object-fit: contain;
     }
-
-    .status {
-      text-align: center;
-      padding: 35px;
-      color: #777;
+    
+    /* 畫框素材 */
+    .artwork-frame {
+      position: absolute;
+      width: 78%;
+      height: 100%;
+      object-fit: fill;
+      pointer-events: none;
     }
-
-    footer {
-      text-align: center;
-      padding: 25px;
-      color: #888;
-      font-size: 13px;
+    
+    /* 中央畫框 */
+    .artwork-slide.center .artwork-image {
+      width: 94%;
+      height: 94%;
     }
-
+    
+    .artwork-slide.center .artwork-frame {
+      width: 100%;
+      height: 100%;
+    }
+    
+    /* 左右畫框 */
+    .artwork-slide.side .artwork-frame {
+      width: 78%;
+    }
+    
+    .artwork-slide.side .artwork-image {
+      width: 72%;
+      height: 76%;
+    }
+    
+    /* 作品載入文字 */
+    .carousel-track .status {
+      width: 100%;
+      color: white;
+    }
+    
+    /* 單件作品詳細頁面：保留原本功能 */
+    .detail {
+      position: relative;
+      z-index: 20;
+      display: none;
+      margin: 30px auto;
+      max-width: 900px;
+      padding: 28px;
+      background: white;
+      color: #292929;
+      border-radius: 14px;
+    }
+    
+    /* 手機版 */
     @media (max-width: 600px) {
-      header h1 { font-size: 25px; }
-      .detail { padding: 15px; }
+    
+      .gallery-header {
+        top: 2%;
+        height: 12%;
+      }
+    
+      .gallery-header img {
+        width: 40%;
+      }
+    
+      .carousel-viewport {
+        left: 2%;
+        width: 96%;
+        top: 29%;
+        height: 38%;
+      }
+    
+      .artwork-slide.side .artwork-frame {
+        width: 85%;
+      }
+    
+      .artwork-slide.center .artwork-frame {
+        width: 100%;
+      }
+    
+      .detail {
+        margin: 12px;
+        padding: 15px;
+      }
     }
   </style>
 </head>
 
 <body>
 
-<header>
-  <h1>互動共同創作</h1>
-  <p>每一次相遇，都是獨一無二的共同作品</p>
+<header class="gallery-header">
+  <img
+    src="./assets/標題.png"
+    alt="畫中有話"
+  >
 </header>
 
 <main>
 
   <section id="gallerySection">
-    <h2 class="section-title">共同創作作品畫廊</h2>
-    <div id="gallery" class="gallery">
-      <div class="status">正在載入作品...</div>
+
+    <div class="gallery-stage">
+
+      <!-- 背景與人物 -->
+      <img
+        class="stage-background"
+        src="./assets/背景.png"
+        alt=""
+      >
+
+      <!-- 三個作品展示區 -->
+      <div class="carousel-viewport">
+
+        <div id="gallery" class="carousel-track">
+
+          <div class="status">
+            正在載入作品...
+          </div>
+
+        </div>
+
+      </div>
+
     </div>
+
   </section>
 
   <section id="detailSection" class="detail">
