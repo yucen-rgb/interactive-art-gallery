@@ -102,10 +102,11 @@
     .carousel-track {
       display: flex;
       align-items: center;
-      width: 100%;
+      width: 300%;
       height: 100%;
       gap: 0;
       transition: transform 1s ease-in-out;
+      will-change: transform;
     }
     
     /* 每個作品位置 */
@@ -292,6 +293,8 @@
   const detailSection = document.getElementById("detailSection");
 
   let currentArtwork = null;
+  let carouselTimer = null;
+  let isSliding = false;
 
   // HTML 安全處理
   function escapeHTML(value) {
@@ -375,6 +378,92 @@
     `).join("");
   }
 
+  // 自動輪播：作品由右往左移動
+  function startCarousel() {
+  
+    // 避免重複啟動計時器
+    if (carouselTimer) {
+      clearInterval(carouselTimer);
+    }
+  
+    const slides = gallery.querySelectorAll(".artwork-slide");
+    const total = slides.length;
+  
+    // 不足三件作品時，暫時不啟動輪播
+    if (total < 3) {
+      return;
+    }
+  
+    // 依照作品總數計算軌道寬度
+    gallery.style.width = `${total * 100 / 3}%`;
+  
+    // 每件作品固定佔畫面寬度的三分之一
+    slides.forEach(slide => {
+      slide.style.flex = `0 0 ${100 / total}%`;
+    });
+  
+    // 每五秒移動一次
+    carouselTimer = setInterval(() => {
+  
+      if (isSliding) return;
+  
+      isSliding = true;
+  
+      // 向左移動一個作品的位置
+      gallery.style.transform =
+        `translateX(-${100 / total}%)`;
+  
+      // 等待動畫結束
+      const finishSlide = () => {
+  
+        gallery.removeEventListener(
+          "transitionend",
+          finishSlide
+        );
+  
+        // 將最左邊作品移到最後面
+        gallery.appendChild(gallery.firstElementChild);
+  
+        // 重新設定中央畫框
+        const currentSlides =
+          gallery.querySelectorAll(".artwork-slide");
+  
+        currentSlides.forEach((slide, index) => {
+  
+          slide.classList.toggle(
+            "center",
+            index === 1
+          );
+  
+          slide.classList.toggle(
+            "side",
+            index !== 1
+          );
+  
+        });
+  
+        // 重設位置，不播放動畫
+        gallery.style.transition = "none";
+        gallery.style.transform = "translateX(0)";
+  
+        // 強制瀏覽器套用新位置
+        gallery.offsetHeight;
+  
+        // 恢復動畫
+        gallery.style.transition =
+          "transform 1s ease-in-out";
+  
+        isSliding = false;
+      };
+  
+      gallery.addEventListener(
+        "transitionend",
+        finishSlide
+      );
+  
+    }, 5000);
+  }
+  
   // 開啟單件作品網址
   function openArtwork(id) {
     window.location.href =
