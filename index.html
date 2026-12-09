@@ -215,6 +215,34 @@
       color: #292929;
       border-radius: 14px;
     }
+
+    /* 詳情頁作品圖片框：限制顯示範圍，完整保留作品比例 */
+    .detail-image-frame {
+      width: 100%;
+      max-width: 760px;
+      height: min(60vh, 560px);
+      min-height: 240px;
+      margin: 22px auto;
+      padding: 12px;
+      box-sizing: border-box;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      border: 1px solid #d8d8d8;
+      border-radius: 8px;
+      background: #f5f5f5;
+    }
+
+    .detail-image-frame img {
+      display: block;
+      width: 100%;
+      height: 100%;
+      max-width: 100%;
+      max-height: 100%;
+      object-fit: contain;
+      object-position: center;
+    }
     
     /* 詳情頁在小螢幕上的留白；不改變 1280 × 720 主畫布的構圖 */
     @media (max-width: 600px) {
@@ -263,7 +291,9 @@
   <section id="detailSection" class="detail">
     <button class="back-button" onclick="showGallery()">← 返回作品畫廊</button>
 
-    <img id="detailImage" src="" alt="共同創作作品">
+    <div class="detail-image-frame">
+      <img id="detailImage" src="" alt="共同創作作品">
+    </div>
 
     <div class="detail-info">
       <h2 id="detailTopic"></h2>
