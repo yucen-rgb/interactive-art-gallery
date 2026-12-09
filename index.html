@@ -353,30 +353,50 @@
     }
   }
 
+  
   // 顯示作品畫廊
   function renderGallery(artworks) {
+  
     if (!artworks.length) {
       gallery.innerHTML =
         '<div class="status">目前還沒有公開作品。</div>';
       return;
     }
-
-    gallery.innerHTML = artworks.map(artwork => `
-      <article class="artwork-card"
-        onclick="openArtwork(${Number(artwork.id)})">
-
-        <img
-          src="${escapeHTML(artwork.image_url)}"
-          alt="${escapeHTML(artwork.topic)}"
-          loading="lazy">
-
-        <div class="card-info">
-          <h3>${escapeHTML(artwork.topic)}</h3>
-          <p>${escapeHTML(artwork.artwork_code)}</p>
-        </div>
-      </article>
-    `).join("");
+  
+    // 建立作品畫框
+    gallery.innerHTML = artworks.map((artwork, index) => {
+  
+      const positionClass =
+        index === 1 ? "center" : "side";
+  
+      return `
+        <article
+          class="artwork-slide ${positionClass}"
+          onclick="openArtwork(${Number(artwork.id)})"
+        >
+  
+          <img
+            class="artwork-image"
+            src="${escapeHTML(artwork.image_url)}"
+            alt="${escapeHTML(artwork.topic)}"
+            loading="lazy"
+          >
+  
+          <img
+            class="artwork-frame"
+            src="./assets/畫框.png"
+            alt=""
+          >
+  
+        </article>
+      `;
+  
+    }).join("");
+  
+    // 啟動自動輪播
+    startCarousel();
   }
+
 
   // 自動輪播：作品由右往左移動
   function startCarousel() {
