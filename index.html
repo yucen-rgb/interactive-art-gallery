@@ -145,53 +145,57 @@
       will-change: transform;
     }
     
-    /* 每個作品位置 */
+    /* 每件作品各自限制在自己的欄位，避免畫框互相重疊 */
     .artwork-slide {
       position: relative;
       flex: 0 0 33.333333%;
       height: 100%;
+      min-width: 0;
+      box-sizing: border-box;
       display: flex;
       align-items: center;
       justify-content: center;
+      overflow: hidden;
       background: transparent;
       border: none;
       padding: 0;
       cursor: pointer;
     }
-    
-    /* 作品圖片 */
+
+    /* 作品圖片：完整保留原始比例 */
     .artwork-image {
       position: absolute;
-      width: 76%;
+      width: 72%;
       height: 76%;
       object-fit: contain;
+      object-position: center;
     }
-    
-    /* 畫框素材 */
+
+    /* 畫框素材：限制在各自作品欄位內 */
     .artwork-frame {
       position: absolute;
       width: 78%;
-      height: 100%;
+      height: 82%;
       object-fit: fill;
       pointer-events: none;
     }
-    
-    /* 中央畫框：比左右兩側更寬、更高，並置於最上層 */
+
+    /* 中央作品：不跨出自己的欄位，以較寬、較高的比例凸顯 */
     .artwork-slide.center {
       z-index: 3;
     }
 
     .artwork-slide.center .artwork-image {
-      width: 122%;
-      height: 116%;
+      width: 88%;
+      height: 94%;
     }
-    
+
     .artwork-slide.center .artwork-frame {
-      width: 130%;
-      height: 125%;
+      width: 96%;
+      height: 100%;
     }
-    
-    /* 左右畫框：兩側使用相同尺寸，整體高度較低 */
+
+    /* 左右作品：兩側尺寸一致，並比中央作品矮小 */
     .artwork-slide.side {
       z-index: 1;
     }
@@ -200,16 +204,16 @@
       width: 78%;
       height: 82%;
     }
-    
+
     .artwork-slide.side .artwork-image {
       width: 72%;
       height: 76%;
     }
 
     /*
-      左右作品各裁切掉靠外側的三分之二，只留下靠近中央的三分之一。
-      第一格保留右側；第三格保留左側。
-      輪播時 JavaScript 會重新排列作品，因此裁切會跟著目前左右位置移動。
+      左右作品各只顯示靠近中央的三分之一：
+      左側保留作品右邊三分之一；右側保留作品左邊三分之一。
+      裁切只發生在各自的 slide 內，不會侵入中央欄位。
     */
     .artwork-slide.side:first-child {
       clip-path: inset(0 0 0 66.6667%);
@@ -218,7 +222,7 @@
     .artwork-slide.side:nth-child(3) {
       clip-path: inset(0 66.6667% 0 0);
     }
-    
+
     /* 作品載入文字 */
     .carousel-track .status {
       width: 100%;
