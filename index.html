@@ -123,66 +123,79 @@
       pointer-events: none;
     }
     
-    /* 三個畫框的可視區域 */
+    /* 三個畫框共用完整的 1280px 可視舞台；左右被遮住的部分不占畫面寬度 */
     .carousel-viewport {
       position: absolute;
       z-index: 2;
-      left: 5%;
+      left: 0;
       top: 24%;
-      width: 90%;
+      width: 1280px;
       height: 49%;
       overflow: hidden;
     }
-    
-    /* 輪播軌道 */
+
+    /*
+      每個完整畫框寬 768px，畫框間距重疊 256px，
+      所以每次輪播的實際位移是 512px。
+      初始軌道位置會由 JavaScript 設為 -256px。
+    */
     .carousel-track {
       display: flex;
       align-items: center;
-      width: 300%;
       height: 100%;
       gap: 0;
-      transition: transform 1s ease-in-out;
+      transform: translateX(-256px);
+      transition: transform 1.5s cubic-bezier(0.22, 0.61, 0.36, 1);
       will-change: transform;
     }
-    
-    /* 每件作品各自限制在自己的欄位，避免畫框互相重疊 */
+
+    /* 每件作品保留完整 768px 畫框，左右只透過可視遮罩露出中間三分之一 */
     .artwork-slide {
       position: relative;
-      flex: 0 0 33.333333%;
+      flex: 0 0 768px;
+      width: 768px;
       height: 100%;
       min-width: 0;
       box-sizing: border-box;
       display: flex;
       align-items: center;
       justify-content: center;
-      overflow: hidden;
+      overflow: visible;
+      margin-right: -256px;
       background: transparent;
       border: none;
       padding: 0;
       cursor: pointer;
+      clip-path: inset(0 0 0 0);
+      transition: clip-path 1.5s cubic-bezier(0.22, 0.61, 0.36, 1);
     }
 
-    /* 作品圖片：完整保留原始比例 */
     .artwork-image {
       position: absolute;
       width: 72%;
       height: 76%;
       object-fit: contain;
       object-position: center;
+      transition:
+        width 1.5s cubic-bezier(0.22, 0.61, 0.36, 1),
+        height 1.5s cubic-bezier(0.22, 0.61, 0.36, 1);
     }
 
-    /* 畫框素材：限制在各自作品欄位內 */
     .artwork-frame {
       position: absolute;
-      width: 78%;
+      width: 100%;
       height: 82%;
       object-fit: fill;
       pointer-events: none;
+      transition:
+        width 1.5s cubic-bezier(0.22, 0.61, 0.36, 1),
+        height 1.5s cubic-bezier(0.22, 0.61, 0.36, 1);
     }
 
-    /* 中央作品：不跨出自己的欄位，以較寬、較高的比例凸顯 */
+    /* 中央畫框完整顯示，尺寸較高 */
     .artwork-slide.center {
       z-index: 3;
+      clip-path: inset(0 0 0 0);
     }
 
     .artwork-slide.center .artwork-image {
@@ -191,18 +204,18 @@
     }
 
     .artwork-slide.center .artwork-frame {
-      width: 96%;
+      width: 100%;
       height: 100%;
     }
 
-    /* 左右作品：兩側尺寸一致，並比中央作品矮小 */
+    /* 左右畫框只露出完整畫框的中間三分之一 */
     .artwork-slide.side {
       z-index: 1;
     }
 
-    .artwork-slide.side .artwork-frame {
-      width: 78%;
-      height: 82%;
+    .artwork-slide.peek-left,
+    .artwork-slide.peek-right {
+      clip-path: inset(0 33.3333% 0 33.3333%);
     }
 
     .artwork-slide.side .artwork-image {
@@ -210,17 +223,9 @@
       height: 76%;
     }
 
-    /*
-      左右作品各只顯示靠近中央的三分之一：
-      左側保留作品右邊三分之一；右側保留作品左邊三分之一。
-      裁切只發生在各自的 slide 內，不會侵入中央欄位。
-    */
-    .artwork-slide.side:first-child {
-      clip-path: inset(0 0 0 66.6667%);
-    }
-
-    .artwork-slide.side:nth-child(3) {
-      clip-path: inset(0 66.6667% 0 0);
+    .artwork-slide.side .artwork-frame {
+      width: 100%;
+      height: 82%;
     }
 
     /* 作品載入文字 */
@@ -448,7 +453,9 @@
     gallery.innerHTML = artworks.map((artwork, index) => {
   
       const positionClass =
-        index === 1 ? "center" : "side";
+        index === 0 ? "side peek-left" :
+        index === 1 ? "center" :
+        index === 2 ? "side peek-right" : "";
   
       return `
         <article
@@ -479,92 +486,120 @@
   }
 
 
-  // 自動輪播：作品由右往左移動
+  // 依照目前位置設定左側、中央、右側畫框狀態
+  function setCarouselPositions(isMoving = false) {
+    const slides = Array.from(
+      gallery.querySelectorAll(".artwork-slide")
+    );
+
+    slides.forEach((slide, index) => {
+      slide.classList.remove(
+        "side",
+        "center",
+        "peek-left",
+        "peek-right"
+      );
+
+      if (isMoving) {
+        // 動畫期間：舊中央滑向左側，新中央由右側滑入
+        if (index === 0 || index === 1) {
+          slide.classList.add("side", "peek-left");
+        } else if (index === 2) {
+          slide.classList.add("center");
+        } else if (index === 3) {
+          slide.classList.add("side", "peek-right");
+        }
+      } else {
+        if (index === 0) {
+          slide.classList.add("side", "peek-left");
+        } else if (index === 1) {
+          slide.classList.add("center");
+        } else if (index === 2) {
+          slide.classList.add("side", "peek-right");
+        }
+      }
+    });
+  }
+
+  // 自動輪播：完整畫框由右往左滑過遮罩，不是整格三分之一跳動
   function startCarousel() {
-  
-    // 避免重複啟動計時器
     if (carouselTimer) {
       clearInterval(carouselTimer);
     }
-  
-    const slides = gallery.querySelectorAll(".artwork-slide");
-    const total = slides.length;
-  
-    // 不足三件作品時，暫時不啟動輪播
+
+    const total = gallery.querySelectorAll(".artwork-slide").length;
+
     if (total < 3) {
       return;
     }
-  
-    // 依照作品總數計算軌道寬度
-    gallery.style.width = `${total * 100 / 3}%`;
-  
-    // 每件作品固定佔畫面寬度的三分之一
-    slides.forEach(slide => {
-      slide.style.flex = `0 0 ${100 / total}%`;
+
+    // 每張完整畫框 768px，彼此重疊 256px，中心位置相隔 512px
+    gallery.style.width = `${total * 512 + 256}px`;
+    gallery.style.transform = "translateX(-256px)";
+    gallery.style.transition =
+      "transform 1.5s cubic-bezier(0.22, 0.61, 0.36, 1)";
+
+    Array.from(gallery.querySelectorAll(".artwork-slide")).forEach(slide => {
+      slide.style.flex = "0 0 768px";
+      slide.style.width = "768px";
+      slide.style.marginRight = "-256px";
     });
-  
-    // 每五秒移動一次
+
+    setCarouselPositions(false);
+
     carouselTimer = setInterval(() => {
-  
       if (isSliding) return;
-  
+
       isSliding = true;
-  
-      // 向左移動一個作品的位置
-      gallery.style.transform =
-        `translateX(-${100 / total}%)`;
-  
-      // 等待動畫結束
-      const finishSlide = () => {
-  
-        gallery.removeEventListener(
-          "transitionend",
-          finishSlide
-        );
-  
-        // 將最左邊作品移到最後面
-        gallery.appendChild(gallery.firstElementChild);
-  
-        // 重新設定中央畫框
-        const currentSlides =
-          gallery.querySelectorAll(".artwork-slide");
-  
-        currentSlides.forEach((slide, index) => {
-  
-          slide.classList.toggle(
-            "center",
-            index === 1
-          );
-  
-          slide.classList.toggle(
-            "side",
-            index !== 1
-          );
-  
-        });
-  
-        // 重設位置，不播放動畫
+
+      const firstSlide = gallery.firstElementChild;
+      const currentTotal = gallery.querySelectorAll(".artwork-slide").length;
+
+      // 只有三件作品時，先複製第一件作為右側滑入的畫框，
+      // 動畫完成後再移除舊的第一件，避免右側突然跳出。
+      if (currentTotal === 3) {
+        gallery.appendChild(firstSlide.cloneNode(true));
+      }
+
+      setCarouselPositions(true);
+
+      const finishSlide = (event) => {
+        if (
+          event &&
+          (event.target !== gallery || event.propertyName !== "transform")
+        ) {
+          return;
+        }
+
+        gallery.removeEventListener("transitionend", finishSlide);
+
+        if (currentTotal === 3) {
+          gallery.removeChild(firstSlide);
+        } else {
+          gallery.appendChild(firstSlide);
+        }
+
+        // 動畫完成後回到固定起點；此重設不播放動畫
         gallery.style.transition = "none";
-        gallery.style.transform = "translateX(0)";
-  
-        // 強制瀏覽器套用新位置
+        gallery.style.transform = "translateX(-256px)";
+
+        setCarouselPositions(false);
+
+        // 強制套用重設位置，再恢復平滑動畫
         gallery.offsetHeight;
-  
-        // 恢復動畫
         gallery.style.transition =
-          "transform 1s ease-in-out";
-  
+          "transform 1.5s cubic-bezier(0.22, 0.61, 0.36, 1)";
+
         isSliding = false;
       };
-  
-      gallery.addEventListener(
-        "transitionend",
-        finishSlide
-      );
-  
+
+      gallery.addEventListener("transitionend", finishSlide);
+
+      // 從 -256px 移到 -768px，完整畫框滑動 512px
+      gallery.style.transform = "translateX(-768px)";
     }, 5000);
   }
-  
+
   // 開啟單件作品網址
   function openArtwork(id) {
     window.location.href =
