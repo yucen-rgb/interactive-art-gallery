@@ -128,9 +128,9 @@
       position: absolute;
       z-index: 2;
       left: 5%;
-      top: 27%;
+      top: 24%;
       width: 90%;
-      height: 43%;
+      height: 49%;
       overflow: hidden;
     }
     
@@ -176,25 +176,47 @@
       pointer-events: none;
     }
     
-    /* 中央畫框 */
+    /* 中央畫框：比左右兩側更寬、更高，並置於最上層 */
+    .artwork-slide.center {
+      z-index: 3;
+    }
+
     .artwork-slide.center .artwork-image {
-      width: 94%;
-      height: 94%;
+      width: 122%;
+      height: 116%;
     }
     
     .artwork-slide.center .artwork-frame {
-      width: 100%;
-      height: 100%;
+      width: 130%;
+      height: 125%;
     }
     
-    /* 左右畫框 */
+    /* 左右畫框：兩側使用相同尺寸，整體高度較低 */
+    .artwork-slide.side {
+      z-index: 1;
+    }
+
     .artwork-slide.side .artwork-frame {
       width: 78%;
+      height: 82%;
     }
     
     .artwork-slide.side .artwork-image {
       width: 72%;
       height: 76%;
+    }
+
+    /*
+      左右作品各裁切掉靠外側的三分之二，只留下靠近中央的三分之一。
+      第一格保留右側；第三格保留左側。
+      輪播時 JavaScript 會重新排列作品，因此裁切會跟著目前左右位置移動。
+    */
+    .artwork-slide.side:first-child {
+      clip-path: inset(0 0 0 66.6667%);
+    }
+
+    .artwork-slide.side:nth-child(3) {
+      clip-path: inset(0 66.6667% 0 0);
     }
     
     /* 作品載入文字 */
