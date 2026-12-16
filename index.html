@@ -253,12 +253,20 @@
       position: relative;
       z-index: 20;
       display: none;
+    
       margin: 30px auto;
       max-width: 900px;
       padding: 28px;
-      background: white;
-      color: #292929;
-      border-radius: 14px;
+    
+      background-color: #000000;
+      background-image: url("./assets/畫框2.webp");
+      background-repeat: no-repeat;
+      background-position: center;
+      background-size: 100% 100%;
+    
+      color: #FFFFFF;
+      border-radius: 0;
+      box-sizing: border-box;
     }
 
     /* 詳情頁作品圖片框：限制顯示範圍，完整保留作品比例 */
@@ -274,9 +282,9 @@
       align-items: center;
       justify-content: center;
       overflow: hidden;
-      border: 1px solid #d8d8d8;
+      border: 1px solid #D8D5CC;
       border-radius: 8px;
-      background: #f5f5f5;
+      background:#000000;
     }
 
     .detail-image-frame img {
@@ -288,7 +296,28 @@
       object-fit: contain;
       object-position: center;
     }
+
+    /* 詳情頁按鈕風格 */
+    .detail button {
+      background: #000000;
+      color: #FFFFFF;
+      border: 1px solid #D8D5CC;
+      padding: 8px 14px;
+      font-family: inherit;
+      cursor: pointer;
+    }
     
+    .detail button:hover {
+      background: #222222;
+    }
+    
+    /* QR Code 保持白底，方便掃描 */
+    .detail #qrcode {
+      display: table;
+      background: #FFFFFF;
+      padding: 8px;
+    }
+        
     /* 詳情頁在小螢幕上的留白；不改變 1280 × 720 主畫布的構圖 */
     @media (max-width: 600px) {
       .detail {
