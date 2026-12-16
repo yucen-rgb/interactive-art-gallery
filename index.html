@@ -122,7 +122,18 @@
       object-fit: contain;
       pointer-events: none;
     }
-    
+
+        /* 前景人物頭部 */
+    .stage-person-head {
+      position: absolute;
+      z-index: 5;
+      left: 50%;
+      bottom: 0;
+      width: 300px;
+      height: auto;
+      transform: translateX(-50%);
+      pointer-events: none;
+    }
     /* 三個畫框共用完整的 1280px 可視舞台；左右被遮住的部分不占畫面寬度 */
     .carousel-viewport {
       position: absolute;
@@ -314,6 +325,12 @@
             </div>
           </div>
         </div>
+        <!-- 前景人物頭部 -->
+        <img
+          class="stage-person-head"
+          src="./assets/人物頭部.webp.png"
+          alt=""
+        >
       </div>
     </section>
   </div>
